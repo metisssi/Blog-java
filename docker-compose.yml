@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: blog-db
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: blog
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - blog-db-data:/var/lib/postgresql/data
+
+volumes:
+  blog-db-data:
