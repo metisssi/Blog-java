@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, errorMessage, formatDate } from '../api';
 import type { Comment, Post } from '../api';
 import { useAuth } from '../useAuth';
+import { writeApi } from '../writeApi';
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const navigate = useNavigate();
 
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [text, setText] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -47,6 +50,32 @@ export default function PostPage() {
     }
   }
 
+  async function handleDeletePost() {
+    if (!id || !window.confirm('Delete this post and all its comments?')) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await writeApi.deletePost(id);
+      navigate('/');
+    } catch (err) {
+      setActionError(errorMessage(err));
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    if (!window.confirm('Delete this comment?')) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await writeApi.deleteComment(commentId);
+      setComments((previous) => previous.filter((comment) => comment.id !== commentId));
+    } catch (err) {
+      setActionError(errorMessage(err));
+    }
+  }
+
   if (error) {
     return (
       <>
@@ -60,6 +89,9 @@ export default function PostPage() {
     return <p className="muted">Loading...</p>;
   }
 
+  const isPostOwner = user?.username === post.authorUsername;
+  const canManagePost = isPostOwner || isAdmin;
+
   return (
     <>
       <Link to="/">← All posts</Link>
@@ -67,18 +99,39 @@ export default function PostPage() {
       <p className="meta">
         {post.authorUsername} · {formatDate(post.createdAt)}
       </p>
+
+      {canManagePost && (
+        <div className="actions">
+          <Link to={`/posts/${post.id}/edit`} className="button-link">
+            Edit
+          </Link>
+          <button className="danger" onClick={handleDeletePost}>
+            Delete
+          </button>
+        </div>
+      )}
+      {actionError && <p className="error">{actionError}</p>}
+
       <p className="content">{post.content}</p>
 
       <h2>Comments ({comments.length})</h2>
       {comments.length === 0 && <p className="muted">No comments yet.</p>}
-      {comments.map((comment) => (
-        <div key={comment.id} className="comment">
-          <p className="meta">
-            {comment.authorUsername} · {formatDate(comment.createdAt)}
-          </p>
-          <p>{comment.content}</p>
-        </div>
-      ))}
+      {comments.map((comment) => {
+        const canDelete = isAdmin || isPostOwner || user?.username === comment.authorUsername;
+        return (
+          <div key={comment.id} className="comment">
+            <p className="meta">
+              {comment.authorUsername} · {formatDate(comment.createdAt)}
+            </p>
+            <p>{comment.content}</p>
+            {canDelete && (
+              <button className="danger small" onClick={() => handleDeleteComment(comment.id)}>
+                Delete
+              </button>
+            )}
+          </div>
+        );
+      })}
 
       {user ? (
         <form className="comment-form" onSubmit={handleSubmit}>

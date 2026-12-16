@@ -13,6 +13,7 @@ export default function Layout() {
         <nav className="nav">
           {loading ? null : user ? (
             <>
+              <Link to="/posts/new">New post</Link>
               <span className="muted">{user.username}</span>
               <button className="link-button" onClick={logout}>
                 Log out
