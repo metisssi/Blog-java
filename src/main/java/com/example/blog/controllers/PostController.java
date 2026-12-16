@@ -7,6 +7,7 @@ import com.example.blog.services.PostService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,8 +24,10 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<PostDto> create(@Valid @RequestBody CreatePostRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(postService.create(request));
+    public ResponseEntity<PostDto> create(@Valid @RequestBody CreatePostRequest request,
+                                          Authentication authentication) {
+        PostDto created = postService.create(authentication.getName(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping
@@ -38,13 +41,20 @@ public class PostController {
     }
 
     @PutMapping("/{id}")
-    public PostDto update(@PathVariable UUID id, @Valid @RequestBody UpdatePostRequest request) {
-        return postService.update(id, request);
+    public PostDto update(@PathVariable UUID id,
+                          @Valid @RequestBody UpdatePostRequest request,
+                          Authentication authentication) {
+        return postService.update(id, authentication.getName(), isAdmin(authentication), request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        postService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication authentication) {
+        postService.delete(id, authentication.getName(), isAdmin(authentication));
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
     }
 }
