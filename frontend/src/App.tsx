@@ -1,7 +1,9 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './AuthProvider';
 import Layout from './components/Layout';
+import RequireAdmin from './components/RequireAdmin';
 import RequireAuth from './components/RequireAuth';
+import Admin from './pages/Admin';
 import EditPost from './pages/EditPost';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -33,7 +35,15 @@ export default function App() {
                 </RequireAuth>
               }
             />
-            <Route path="/log   in" element={<Login />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAdmin>
+                  <Admin />
+                </RequireAdmin>
+              }
+            />
+            <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
           </Route>
         </Routes>

@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface PostRepository extends JpaRepository<Post, UUID> {
     List<Post> findAllByOrderByCreatedAtDesc();
+
+    void deleteByAuthorId(UUID authorId);
 }

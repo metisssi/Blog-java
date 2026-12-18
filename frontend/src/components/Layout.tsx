@@ -2,7 +2,7 @@ import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../useAuth';
 
 export default function Layout() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, isAdmin, logout } = useAuth();
 
   return (
     <>
@@ -14,6 +14,7 @@ export default function Layout() {
           {loading ? null : user ? (
             <>
               <Link to="/posts/new">New post</Link>
+              {isAdmin && <Link to="/admin">Admin</Link>}
               <span className="muted">{user.username}</span>
               <button className="link-button" onClick={logout}>
                 Log out
